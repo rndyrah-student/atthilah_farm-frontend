@@ -77,7 +77,6 @@ export const updateCart = (cartId, cartData, token) => apiCall(`/cart/${cartId}`
 export const deleteFromCart = (cartId, token) => apiCall(`/cart/${cartId}`, 'DELETE', null, token);
 
 // --- Produk APIs ---
-export const getProducts = (token) => apiCall('/produk', 'GET', null, token);
 export const getAllProduk = (token) => apiCall('/produk', 'GET', null, token);
 export const getProdukById = (id, token) => apiCall(`/produk/${id}`, 'GET', null, token);
 export const createProduk = (produkData, token) => apiCall('/produk', 'POST', produkData, token);

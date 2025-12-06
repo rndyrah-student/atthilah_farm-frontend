@@ -80,14 +80,13 @@ const Pesanan = ({ user, token, onLogout }) => {
                               value={order.status}
                               onChange={(e) => handleUpdateOrderStatus(order.id, e.target.value)}
                               className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                order.status === 'Menunggu' ? 'bg-yellow-100 text-yellow-700' :
+                                order.status === 'Menunggu Konfirmasi' ? 'bg-yellow-100 text-yellow-700' :
                                 order.status === 'Dikonfirmasi' ? 'bg-blue-100 text-blue-700' :
                                 order.status === 'Selesai' ? 'bg-green-100 text-green-700' :
                                 'bg-red-100 text-red-700'
                               }`}
                             >
-                              <option value="Menunggu">Menunggu</option>
-                              <option value="Konfirmasi">Konfirmasi</option>
+                              <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
                               <option value="Dikonfirmasi">Dikonfirmasi</option>
                               <option value="Ditolak">Ditolak</option>
                               <option value="Selesai">Selesai</option>
