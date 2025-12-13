@@ -1,5 +1,4 @@
-const API_BASE_URL = 'http://localhost:8000/api';
-
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api`;
 /**
  * General API Call Function
  * @param {string} endpoint - API endpoint
@@ -63,6 +62,60 @@ export const apiCall = async (endpoint, method = 'GET', data = null, token = nul
   }
 };
 
+/**
+ * API Call untuk FormData (upload file)
+ */
+export const apiCallFormData = async (endpoint, method = 'POST', formData, token = null) => {
+  const authToken = token || localStorage.getItem('token');
+
+  const headers = {
+    'Accept': 'application/json',
+  };
+  // JANGAN set Content-Type untuk FormData, biarkan browser yang set otomatis
+
+  if (authToken) {
+    headers['Authorization'] = `Bearer ${authToken}`;
+  }
+
+  const config = {
+    method,
+    headers,
+    body: formData, // langsung kirim FormData
+  };
+
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+    
+    const contentType = response.headers.get('content-type');
+    let result;
+
+    if (contentType && contentType.includes('application/json')) {
+      result = await response.json();
+    } else {
+      result = await response.text();
+    }
+
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error('Akses ditolak. Anda tidak memiliki permission untuk endpoint ini.');
+      }
+      if (response.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+        throw new Error('Sesi Anda telah berakhir. Silakan login kembali.');
+      }
+      
+      throw new Error(result.message || `Error: ${response.status}`);
+    }
+
+    return result;
+  } catch (error) {
+    console.error('API Error:', error);
+    throw error;
+  }
+};
+
 // --- Auth APIs ---
 export const loginAPI = (credentials) => apiCall('/login', 'POST', credentials);
 export const registerAPI = (userData) => apiCall('/register', 'POST', userData);
@@ -79,8 +132,13 @@ export const deleteFromCart = (cartId, token) => apiCall(`/cart/${cartId}`, 'DEL
 // --- Produk APIs ---
 export const getAllProduk = (token) => apiCall('/produk', 'GET', null, token);
 export const getProdukById = (id, token) => apiCall(`/produk/${id}`, 'GET', null, token);
-export const createProduk = (produkData, token) => apiCall('/produk', 'POST', produkData, token);
-export const updateProduk = (id, produkData, token) => apiCall(`/produk/${id}`, 'PUT', produkData, token);
+// Update fungsi produk untuk menggunakan apiCallFormData
+export const createProduk = (produkData, token) => apiCallFormData('/produk', 'POST', produkData, token);
+// Untuk update, gunakan POST dengan _method
+export const updateProduk = (id, produkData, token) => {
+  produkData.append('_method', 'PUT'); // Laravel method spoofing
+  return apiCallFormData(`/produk/${id}`, 'POST', produkData, token);
+};
 export const deleteProduk = (id, token) => apiCall(`/produk/${id}`, 'DELETE', null, token);
 
 // --- Kategori Produk APIs ---
@@ -101,9 +159,11 @@ export const deletePesanan = (id, token) => apiCall(`/pesanan/${id}`, 'DELETE', 
 // --- Detail Pesanan APIs ---
 export const getAllDetailPesanan = (token) => apiCall('/detail-pesanan', 'GET', null, token);
 export const getDetailPesananById = (id, token) => apiCall(`/detail-pesanan/${id}`, 'GET', null, token);
-export const createDetailPesanan = (detailData, token) => apiCall('/detail-pesanan', 'POST', detailData, token);
+// ganti signature agar memasukkan pesanan_id di path sesuai route backend
+export const createDetailPesanan = (pesananId, detailData, token) =>apiCall(`/pesanan/${pesananId}/detail-pesanan`, 'POST', detailData, token);
 export const updateDetailPesanan = (id, detailData, token) => apiCall(`/detail-pesanan/${id}`, 'PUT', detailData, token);
 export const deleteDetailPesanan = (id, token) => apiCall(`/detail-pesanan/${id}`, 'DELETE', null, token);
+// ...existing code...
 
 // --- Faktur APIs ---
 export const getAllFaktur = (token) => apiCall('/faktur', 'GET', null, token);

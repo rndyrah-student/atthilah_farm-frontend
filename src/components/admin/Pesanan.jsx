@@ -15,11 +15,18 @@ const Pesanan = ({ user, token, onLogout }) => {
   }, []);
 
   const fetchOrders = async () => {
+    setLoading(true);
     try {
       const ordersRes = await getAllPesanan(token);
-      setOrders(ordersRes || []);
+      console.log('getAllPesanan response:', ordersRes);
+      // Normalize possible response shapes:
+      // - API might return { data: [...] } or { pesanan: [...] } or [...]
+      const payload = ordersRes?.data ?? ordersRes?.pesanan ?? ordersRes ?? [];
+      const list = Array.isArray(payload) ? payload : (payload.data ?? []);
+      setOrders(Array.isArray(list) ? list : []);
     } catch (err) {
       console.error('Error fetching orders:', err);
+      setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -63,42 +70,46 @@ const Pesanan = ({ user, token, onLogout }) => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {orders.length === 0 ? (
+                  {orders.length === 0 ? (
                       <tr>
                         <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
                           Belum ada pesanan.
                         </td>
                       </tr>
                     ) : (
-                      orders.map((order) => (
-                        <tr key={order.id} className="hover:bg-gray-50">
-                          <td className="px-6 py-4 text-sm text-gray-900">{order.id}</td>
-                          <td className="px-6 py-4 text-sm text-gray-900">{order.nama_pelanggan}</td>
-                          <td className="px-6 py-4 text-sm text-gray-900">Rp {order.total_harga?.toLocaleString() || 0}</td>
-                          <td className="px-6 py-4">
-                            <select 
-                              value={order.status}
-                              onChange={(e) => handleUpdateOrderStatus(order.id, e.target.value)}
-                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                order.status === 'Menunggu Konfirmasi' ? 'bg-yellow-100 text-yellow-700' :
-                                order.status === 'Dikonfirmasi' ? 'bg-blue-100 text-blue-700' :
-                                order.status === 'Selesai' ? 'bg-green-100 text-green-700' :
-                                'bg-red-100 text-red-700'
-                              }`}
-                            >
-                              <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
-                              <option value="Dikonfirmasi">Dikonfirmasi</option>
-                              <option value="Ditolak">Ditolak</option>
-                              <option value="Selesai">Selesai</option>
-                            </select>
-                          </td>
-                          <td className="px-6 py-4">
-                            <button className="text-blue-600 hover:text-blue-800 p-1">
-                              <Eye size={18} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))
+                      orders.map((order) => {
+                        const orderId = order.pesanan_id ?? order.id ?? order.pesananId;
+                        const total = order.total_harga ?? order.total ?? 0;
+                        return (
+                          <tr key={orderId} className="hover:bg-gray-50">
+                            <td className="px-6 py-4 text-sm text-gray-900">{orderId}</td>
+                            <td className="px-6 py-4 text-sm text-gray-900">{order.nama_pelanggan ?? order.customer_name}</td>
+                            <td className="px-6 py-4 text-sm text-gray-900">Rp {Number(total)?.toLocaleString?.() ?? total}</td>
+                            <td className="px-6 py-4">
+                              <select 
+                                value={order.status}
+                                onChange={(e) => handleUpdateOrderStatus(orderId, e.target.value)}
+                                className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                  order.status === 'Menunggu Konfirmasi' ? 'bg-yellow-100 text-yellow-700' :
+                                  order.status === 'Dikonfirmasi' ? 'bg-blue-100 text-blue-700' :
+                                  order.status === 'Selesai' ? 'bg-green-100 text-green-700' :
+                                  'bg-red-100 text-red-700'
+                                }`}
+                              >
+                                <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+                                <option value="Dikonfirmasi">Dikonfirmasi</option>
+                                <option value="Ditolak">Ditolak</option>
+                                <option value="Selesai">Selesai</option>
+                              </select>
+                            </td>
+                            <td className="px-6 py-4">
+                              <button className="text-blue-600 hover:text-blue-800 p-1">
+                                <Eye size={18} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -106,7 +117,6 @@ const Pesanan = ({ user, token, onLogout }) => {
             </div>
           </div>
         </main>
-
         <Footer />
       </div>
     </div>
