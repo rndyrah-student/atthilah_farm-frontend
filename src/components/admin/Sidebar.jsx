@@ -1,4 +1,3 @@
-// ...existing code...
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
@@ -17,6 +16,7 @@ const items = [
   { to: '/admin/dashboard', icon: Home, label: 'Dashboard' },
   { to: '/admin/pesanan', icon: ShoppingCart, label: 'Pesanan' },
   { to: '/admin/produk', icon: Package, label: 'Produk' },
+  { to: '/admin/kategori', icon: Package, label: 'kategori' },
   { to: '/admin/pelanggan', icon: Users, label: 'Pelanggan' },
   { to: '/admin/settings', icon: Settings, label: 'Pengaturan' },
 ];
@@ -121,4 +121,3 @@ const Sidebar = ({ sidebarOpen = true, setSidebarOpen = () => {}, onLogout = () 
 };
 
 export default Sidebar;
-// ...existing code...

@@ -1,135 +1,252 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useRef, useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import AuthModal from "./AuthModal";
+import toast from "react-hot-toast";
 import {
-  Package,
-  ShoppingCart,
-  Bell,
-  ChevronDown,
-  LogOut,
-  Settings,
-  User as UserIcon
-} from 'lucide-react';
+  FaSearch,
+  FaUser,
+  FaShoppingCart,
+  FaBars,
+  FaTimes,
+} from "react-icons/fa";
+import { getCategories } from "../../api/apiService";
 
-const CustomerNavbar = ({ user = {}, cartCount = 0, onLogout }) => {
+const NavLink = ({ to, children, onClick }) => (
+  <Link
+    to={to}
+    onClick={onClick}
+    className="text-gray-700 hover:text-green-600 font-medium transition-colors relative group"
+  >
+    {children}
+    <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-green-600 transition-all group-hover:w-full"></span>
+  </Link>
+);
+
+const MobileNavLink = ({ to, children, onClick }) => (
+  <Link
+    to={to}
+    onClick={onClick}
+    className="block text-gray-700 hover:text-green-600 font-medium py-1"
+  >
+    {children}
+  </Link>
+);
+
+const CustomerNavbar = ({onLogout}) => {
+  const [categories, setCategories] = useState([]);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const profileRef = useRef(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
 
-  const displayName = user.nama_lengkap || user.name || user.username || 'Pelanggan';
-
+  // Fetch kategori
   useEffect(() => {
-    const onDocClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    const fetchCategories = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await getCategories(token);
+        const data = Array.isArray(response) ? response : response?.data || [];
+        setCategories(data);
+      } catch (err) {
+        console.error("Gagal memuat kategori:", err);
+        setCategories([]);
+      } finally {
+        setLoadingCategories(false);
+      }
     };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('click', onDocClick);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', onDocClick);
-      document.removeEventListener('keydown', onKey);
-    };
+    fetchCategories();
   }, []);
 
-  const handleLogout = () => {
-    setOpen(false);
-    if (typeof onLogout === 'function') onLogout();
-    else navigate('/login');
+  // Scroll effect
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Close profile dropdown outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate("/");
+  };
+
+  const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
+
+const handleLogout = () => {
+  if (window.confirm("Apakah Anda yakin ingin keluar?")) {
+    setIsProfileOpen(false);
+    onLogout();
+  }
+};
+
+  // Render kategori sebagai link
+  const renderCategoryNav = (isMobile = false) => {
+    if (loadingCategories) {
+      return (
+        <span
+          className={`${isMobile ? "block py-1" : ""} text-gray-500 text-sm`}
+        >
+          Memuat...
+        </span>
+      );
+    }
+
+    if (categories.length === 0) {
+      return (
+        <span
+          className={`${isMobile ? "block py-1" : ""} text-gray-500 text-sm`}
+        >
+          Tidak ada kategori
+        </span>
+      );
+    }
+
+    return categories.map((cat) => (
+      <Link
+        key={cat.kategori_id}
+        to={`/catalog?kategori=${cat.kategori_id}`}
+        onClick={() => isMobile && setIsMenuOpen(false)}
+        className={`${
+          isMobile ? "block py-1" : "hover:text-green-600"
+        } text-gray-700 font-medium transition-colors`}
+      >
+        {cat.nama_kategori}
+      </Link>
+    ));
   };
 
   return (
-    <nav className="bg-white border-b shadow-sm sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Left: brand */}
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-2">
-              <Package size={28} className="text-green-600" />
-              <span className="text-lg font-bold text-gray-900">Atthilah Farm</span>
-            </Link>
+    <>
+      <nav
+        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+          isScrolled ? "bg-white shadow-md py-2" : "bg-transparent py-4"
+        }`}
+      >
+        <div className="w-full px-6 lg:px-10 flex justify-between items-center">
+          {/* Logo — tetap arahkan ke beranda */}
+          <div className="flex items-center">
+            <button
+              onClick={scrollToTop}
+              className="flex items-center space-x-2 focus:outline-none"
+              aria-label="Kembali ke beranda"
+            >
+              <div className="w-10 h-10 rounded-full bg-green-600 flex items-center justify-center">
+                <span className="text-white font-bold text-xl">AF</span>
+              </div>
+              <span className="text-lg font-bold text-gray-800 hidden md:block">
+                Atthilah Farm
+              </span>
+            </button>
           </div>
 
-          {/* Right: actions */}
-          <div className="flex items-center gap-4">
+          {/* Menu Desktop: HANYA KATEGORI */}
+          <div className="hidden md:flex items-center space-x-6">
+            {renderCategoryNav(false)}
+          </div>
+
+          {/* Ikon Kanan */}
+          <div className="flex items-center space-x-4 relative">
             <button
-              title="Notifikasi"
-              className="relative p-2 rounded-md hover:bg-gray-50"
-              onClick={() => navigate('/notifications')}
+              onClick={() => navigate("/cari")}
+              className="p-2 rounded-full hover:bg-gray-100 transition-colors"
+              aria-label="Cari produk"
             >
-              <Bell size={20} className="text-gray-600" />
-              {/* optional unread badge placeholder */}
-              {/* <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">3</span> */}
+              <FaSearch className="text-gray-700 text-lg" />
             </button>
 
-            <button
-              title="Keranjang"
-              className="relative p-2 rounded-md hover:bg-gray-50"
-              onClick={() => navigate('/cart')}
-            >
-              <ShoppingCart size={20} className="text-gray-600" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-
-            {/* User dropdown */}
-            <div className="relative" ref={ref}>
+            <div ref={profileRef} className="relative">
               <button
-                onClick={() => setOpen((v) => !v)}
-                aria-expanded={open}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-50 focus:outline-none"
+                onClick={() => {
+                  if (localStorage.getItem("token")) {
+                    setIsProfileOpen((p) => !p);
+                  } else {
+                    setAuthMode("login");
+                    setShowAuthModal(true);
+                  }
+                }}
+                className="p-2 rounded-full hover:bg-emerald-100 transition"
+                aria-label="Profil"
               >
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-700">
-                    <UserIcon size={16} />
-                  </div>
-                  <span className="hidden sm:inline text-sm font-medium text-gray-800">{displayName}</span>
-                </div>
-                <ChevronDown size={16} className={`text-gray-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+                <FaUser />
               </button>
 
-              {open && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-48 bg-white border border-gray-100 rounded-lg shadow-lg py-1 z-50"
-                >
+              {isProfileOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-2 z-50 border">
                   <Link
-                    to="/profile"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    to="/profil"
+                    className="block px-4 py-2 hover:bg-green-50"
+                    onClick={() => setIsProfileOpen(false)}
                   >
-                    <UserIcon size={16} />
-                    Profile
+                    Profil Saya
                   </Link>
-
                   <Link
                     to="/orders"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className="block px-4 py-2 hover:bg-green-50"
+                    onClick={() => setIsProfileOpen(false)}
                   >
-                    <Settings size={16} />
                     Pesanan Saya
                   </Link>
-
-                  <div className="border-t my-1" />
-
                   <button
                     onClick={handleLogout}
-                    className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                    className="w-full text-left px-4 py-2 hover:bg-green-50"
                   >
-                    <LogOut size={16} />
-                    Logout
+                    Keluar
                   </button>
                 </div>
               )}
             </div>
+
+            <Link
+              to=""
+              className="p-2 rounded-full hover:bg-gray-100 relative transition-colors"
+              aria-label="Keranjang belanja"
+            >
+              <FaShoppingCart className="text-gray-700 text-lg" />
+              <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                3
+              </span>
+            </Link>
+
+            <button
+              onClick={toggleMenu}
+              className="md:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100"
+              aria-label="Buka menu"
+            >
+              {isMenuOpen ? <FaTimes /> : <FaBars />}
+            </button>
           </div>
         </div>
-      </div>
-    </nav>
+
+        {/* Menu Mobile: HANYA KATEGORI */}
+        {isMenuOpen && (
+          <div className="md:hidden bg-white shadow-lg py-4 px-4 space-y-3">
+            {renderCategoryNav(true)}
+          </div>
+        )}
+      </nav>
+
+      {showAuthModal && (
+        <AuthModal
+          mode={authMode}
+          setMode={setAuthMode}
+          onClose={() => setShowAuthModal(false)}
+        />
+      )}
+    </>
   );
 };
 

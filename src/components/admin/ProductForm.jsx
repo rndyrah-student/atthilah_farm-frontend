@@ -72,10 +72,6 @@ const ProductForm = ({ token, initial = null, onClose, onSaved }) => {
       alert("Stok harus diisi dan tidak negatif!");
       return;
     }
-    if (isNaN(berat) || berat <= 0) {
-      alert("Berat harus diisi dan lebih dari 0!");
-      return;
-    }
 
     const formData = new FormData();
     formData.append("nama_produk", form.nama_produk.trim());

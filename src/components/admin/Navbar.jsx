@@ -9,7 +9,7 @@ import {
   Settings,
 } from "lucide-react";
 
-const Navbar = ({ user = {}, onLogout }) => {
+const Navbar = ({ user = {}, onLogout}) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -30,12 +30,6 @@ const Navbar = ({ user = {}, onLogout }) => {
       document.removeEventListener("keydown", onKey);
     };
   }, []);
-
-  const handleLogout = () => {
-    setOpen(false);
-    if (typeof onLogout === "function") onLogout();
-    else navigate("/login");
-  };
 
   return (
     <header className="bg-white border-b border-gray-200">
@@ -92,7 +86,7 @@ const Navbar = ({ user = {}, onLogout }) => {
                   </Link>
                   <div className="border-t my-1" />
                   <button
-                    onClick={handleLogout}
+                    onClick={onLogout}
                     className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                   >
                     <LogOut size={16} />

@@ -143,7 +143,6 @@ export const deleteProduk = (id, token) => apiCall(`/produk/${id}`, 'DELETE', nu
 
 // --- Kategori Produk APIs ---
 export const getCategories = (token) => apiCall('/kategori-produk', 'GET', null, token);
-export const getAllKategoriProduk = () => apiCall('/kategori-produk', 'GET');
 export const getKategoriProdukById = (id) => apiCall(`/kategori-produk/${id}`, 'GET');
 export const createKategoriProduk = (kategoriData, token) => apiCall('/kategori-produk', 'POST', kategoriData, token);
 export const updateKategoriProduk = (id, kategoriData, token) => apiCall(`/kategori-produk/${id}`, 'PUT', kategoriData, token);

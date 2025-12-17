@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   BrowserRouter as Router,
   Routes,
@@ -10,9 +11,14 @@ import Register from "./components/auth/Register";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import Pesanan from "./components/admin/Pesanan";
 import Produk from "./components/admin/Produk";
+import Kategori from "./components/admin/Kategori";
 import ProductCatalog from "./components/customer/ProductCatalog";
 import LandingPage from "./components/customer/LandingPage";
 import Orders from "./components/customer/Orders";
+import CartPage from "./components/customer/CartPage";
+import CustomerNavbar from "./components/customer/CustomerNavbar";
+import toast from "react-hot-toast";
+import { Toaster } from "react-hot-toast";
 import "./App.css";
 
 console.log("App loaded", { pathname: window.location.pathname });
@@ -21,6 +27,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const savedToken = localStorage.getItem("token");
@@ -64,15 +71,22 @@ function App() {
     setToken(null);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    window.location.href = "/login";
+    toast.success("Logout berhasil 👋");
+    navigate("/", { replace: true });
   };
 
   const getDefaultRoute = () => {
     if (!token) return "/login";
     if (user?.role === "Admin") return "/admin";
-    if (user?.role === "Pelanggan") return "/catalog";
+    if (user?.role === "Pelanggan") return "/login";
     return "/login";
   };
+
+  const hideNavbarRoutes = ["/login", "/register", "/admin"];
+
+  const hideNavbar = hideNavbarRoutes.some((path) =>
+    location.pathname.startsWith(path)
+  );
 
   if (isLoading) {
     return (
@@ -101,17 +115,24 @@ function App() {
   );
 
   return (
-    <Router>
+    <>
+      <Toaster position="top-right" />
+      {!hideNavbar && <CustomerNavbar onLogout={handleLogout} />}
       <Routes>
         {/* Public Routes */}
 
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/catalog" element={<ProductCatalog />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route
+          path="/catalog"
+          element={
+            <ProductCatalog user={user} token={token} onLogout={handleLogout} />
+          }
+        />
         <Route
           path="/login"
           element={
             token ? (
-              <Navigate to={getDefaultRoute()} replace /> 
+              <Navigate to={getDefaultRoute()} replace />
             ) : (
               <Login onLogin={handleLogin} onSwitchToRegister={() => {}} />
             )
@@ -163,28 +184,33 @@ function App() {
             )
           }
         />
-
-        {/* Customer Routes */}
         <Route
-          path="/catalog"
+          path="/admin/kategori"
           element={
-            user?.role === "Pelanggan" ? (
-              <ProductCatalog
-                user={user}
-                token={token}
-                onLogout={handleLogout}
-              />
+            user?.role === "Admin" ? (
+              <Kategori user={user} token={token} onLogout={handleLogout} />
             ) : (
               <Navigate to="/login" replace />
             )
           }
         />
 
+        {/* Customer Routes */}
         <Route
           path="/orders"
           element={
             user?.role === "Pelanggan" ? (
               <Orders user={user} token={token} onLogout={handleLogout} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/cart"
+          element={
+            user?.role === "Pelanggan" ? (
+              <CartPage user={user} token={token} onLogout={handleLogout} />
             ) : (
               <Navigate to="/login" replace />
             )
@@ -198,7 +224,7 @@ function App() {
         <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
         <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />
       </Routes>
-    </Router>
+    </>
   );
 }
 

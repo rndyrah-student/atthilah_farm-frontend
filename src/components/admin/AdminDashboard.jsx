@@ -5,7 +5,7 @@ import {
   apiCall, 
   deleteProduk, 
   getAllPesanan, 
-  getAllKategoriProduk 
+  getCategories 
 } from '../../api/apiService';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
@@ -29,7 +29,7 @@ const AdminDashboard = ({ user, token, onLogout }) => {
       const [productsRes, ordersRes, categoriesRes] = await Promise.all([
         getAllProduk(token),
         getAllPesanan(token),
-        getAllKategoriProduk()
+        getCategories(token)
       ]);
 
       setStats({
@@ -49,7 +49,7 @@ const AdminDashboard = ({ user, token, onLogout }) => {
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} onLogout={onLogout} />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Navbar user={user} />
+        <Navbar user={user} onLogout={onLogout}  />
 
         <main className="flex-1 overflow-y-auto p-6">
           {/* Stats Cards */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, Filter, X, ChevronDown } from "lucide-react";
-import CustomerNavbar from "./CustomerNavbar";
 import {
   getAllProduk,
   getCategories,
@@ -22,6 +22,7 @@ const ProductCatalog = ({ user, token, onLogout }) => {
   const [loading, setLoading] = useState(true);
   const [orderLoading, setOrderLoading] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null); // Untuk modal
+  
 
   useEffect(() => {
     fetchProducts();
@@ -171,11 +172,10 @@ const ProductCatalog = ({ user, token, onLogout }) => {
   const categoryPills = useMemo(() => {
     return [{ id: "all", nama_kategori: "Semua" }, ...categories];
   }, [categories]);
+console.log("Parent user:", user); // ← Tambahkan ini
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <CustomerNavbar user={user} onLogout={onLogout} />
-
+    <div className="min-h-screen bg-gray-50 pt-[70px]">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
