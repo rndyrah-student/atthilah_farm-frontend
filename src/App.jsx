@@ -12,11 +12,13 @@ import AdminDashboard from "./components/admin/AdminDashboard";
 import Pesanan from "./components/admin/Pesanan";
 import Produk from "./components/admin/Produk";
 import Kategori from "./components/admin/Kategori";
+import Pelanggan from "./components/admin/Pelanggan";
 import ProductCatalog from "./components/customer/ProductCatalog";
 import LandingPage from "./components/customer/LandingPage";
 import Orders from "./components/customer/Orders";
 import CartPage from "./components/customer/CartPage";
 import CustomerNavbar from "./components/customer/CustomerNavbar";
+import CheckoutPage from "./components/customer/CheckoutPage";
 import toast from "react-hot-toast";
 import { Toaster } from "react-hot-toast";
 import "./App.css";
@@ -78,7 +80,7 @@ function App() {
   const getDefaultRoute = () => {
     if (!token) return "/login";
     if (user?.role === "Admin") return "/admin";
-    if (user?.role === "Pelanggan") return "/login";
+    if (user?.role === "Pelanggan") return "/catalog";
     return "/login";
   };
 
@@ -120,7 +122,6 @@ function App() {
       {!hideNavbar && <CustomerNavbar onLogout={handleLogout} />}
       <Routes>
         {/* Public Routes */}
-
         <Route path="/" element={<LandingPage />} />
         <Route
           path="/catalog"
@@ -148,7 +149,6 @@ function App() {
             )
           }
         />
-
         {/* Admin Routes */}
         <Route
           path="/admin"
@@ -194,7 +194,17 @@ function App() {
             )
           }
         />
-
+        <Route
+          path="/admin/pelanggan"
+          element={
+            user?.role === "Admin" ? (
+              <Pelanggan user={user} token={token} onLogout={handleLogout} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        
         {/* Customer Routes */}
         <Route
           path="/orders"
@@ -202,7 +212,7 @@ function App() {
             user?.role === "Pelanggan" ? (
               <Orders user={user} token={token} onLogout={handleLogout} />
             ) : (
-              <Navigate to="/login" replace />
+              <Navigate to="/" replace />
             )
           }
         />
@@ -212,14 +222,22 @@ function App() {
             user?.role === "Pelanggan" ? (
               <CartPage user={user} token={token} onLogout={handleLogout} />
             ) : (
-              <Navigate to="/login" replace />
+              <Navigate to="/" replace />
             )
           }
         />
-
+        <Route
+          path="/checkout"
+          element={
+            user?.role === "Pelanggan" ? (
+              <CheckoutPage user={user} token={token} onLogout={handleLogout} />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          }
+        />
         {/* Debug Route */}
         <Route path="/__debug" element={<DebugPage />} />
-
         {/* Default Route */}
         <Route path="/" element={<Navigate to={getDefaultRoute()} replace />} />
         <Route path="*" element={<Navigate to={getDefaultRoute()} replace />} />

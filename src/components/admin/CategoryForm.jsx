@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { createKategoriProduk, updateKategoriProduk } from "../../api/apiService";
+import toast from "react-hot-toast";
 
 const CategoryForm = ({ token, initialData, onClose, onSaved }) => {
   const [namaKategori, setNamaKategori] = useState("");
@@ -29,11 +30,11 @@ const CategoryForm = ({ token, initialData, onClose, onSaved }) => {
       if (initialData) {
         // Update
         await updateKategoriProduk(initialData.kategori_id, { nama_kategori: namaKategori }, token);
-        alert("Kategori berhasil diperbarui");
+        toast.success("Kategori berhasil diperbarui");
       } else {
         // Create
         await createKategoriProduk({ nama_kategori: namaKategori }, token);
-        alert("Kategori berhasil ditambahkan");
+        toast.success("Kategori berhasil ditambahkan");
       }
       onSaved();
       onClose();

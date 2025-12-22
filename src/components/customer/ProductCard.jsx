@@ -64,13 +64,6 @@ const ProductCard = ({ user, product, onAddToCart, onOrderNow }) => {
             >
               <ShoppingCart size={18} className="text-green-600" />
             </button>
-              <button
-                onClick={() => onOrderNow(product)}
-                disabled={productStok === 0}
-                className="px-3 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-50"
-              >
-                <Plus size={14} className="inline mr-2 -ml-1" /> Pesan
-              </button>
           </div>
         </div>
       </div>

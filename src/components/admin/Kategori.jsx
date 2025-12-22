@@ -8,6 +8,7 @@ import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import CategoryForm from "./CategoryForm";
+import toast from "react-hot-toast";
 
 const Kategori = ({ user, token, onLogout }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -28,7 +29,7 @@ const Kategori = ({ user, token, onLogout }) => {
       setCategories(Array.isArray(payload) ? payload : []);
     } catch (err) {
       console.error("Error fetching categories:", err);
-      alert("Gagal memuat daftar kategori");
+      toast.error("Gagal memuat daftar kategori");
     } finally {
       setLoading(false);
     }
@@ -40,10 +41,10 @@ const Kategori = ({ user, token, onLogout }) => {
     try {
       await deleteKategoriProduk(id, token);
       fetchCategories();
-      alert("Kategori berhasil dihapus");
+      toast.success("Kategori berhasil dihapus");
     } catch (err) {
       console.error("Delete error:", err);
-      alert("Gagal menghapus kategori");
+      toast.error("Gagal menghapus kategori");
     }
   };
 

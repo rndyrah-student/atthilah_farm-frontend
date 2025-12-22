@@ -1,37 +1,76 @@
 import React, { useEffect, useState } from "react";
-import { getAllPesanan, updatePesanan, addToCart } from "../../api/apiService";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { getAllPesanan, updatePesanan } from "../../api/apiService";
+import { ChevronDown, ChevronUp, Package, ShoppingCart, X, Calendar, MapPin, FileText, Repeat } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useCart } from "../../context/CartContext";
+import toast from "react-hot-toast";
 
 const formatPrice = (v) => {
   const n = Number(v ?? 0);
-  return `Rp ${Number.isFinite(n) ? n.toLocaleString() : "0"}`;
+  return `Rp ${Number.isFinite(n) ? n.toLocaleString("id-ID") : "0"}`;
 };
 
 const StatusBadge = ({ status }) => {
   const s = (status || "").toLowerCase();
-  const map = {
-    menunggu: "bg-yellow-100 text-yellow-800",
-    pending: "bg-yellow-100 text-yellow-800",
-    dikonfirmasi: "bg-blue-100 text-blue-800",
-    selesai: "bg-green-100 text-green-800",
-    ditolak: "bg-red-100 text-red-800",
-    dibatalkan: "bg-red-100 text-red-800",
+  const statusConfig = {
+    menunggu: { 
+      bg: "bg-yellow-100", 
+      text: "text-yellow-800", 
+      border: "border-yellow-200",
+      label: "Menunggu Konfirmasi" 
+    },
+    pending: { 
+      bg: "bg-yellow-100", 
+      text: "text-yellow-800", 
+      border: "border-yellow-200",
+      label: "Pending" 
+    },
+    dikonfirmasi: { 
+      bg: "bg-blue-100", 
+      text: "text-blue-800", 
+      border: "border-blue-200",
+      label: "Dikonfirmasi" 
+    },
+    selesai: { 
+      bg: "bg-green-100", 
+      text: "text-green-800", 
+      border: "border-green-200",
+      label: "Selesai" 
+    },
+    ditolak: { 
+      bg: "bg-red-100", 
+      text: "text-red-800", 
+      border: "border-red-200",
+      label: "Ditolak" 
+    },
+    dibatalkan: { 
+      bg: "bg-gray-100", 
+      text: "text-gray-800", 
+      border: "border-gray-200",
+      label: "Dibatalkan" 
+    },
   };
-  const cls = map[s] || "bg-gray-100 text-gray-800";
+  
+  const config = statusConfig[s] || { 
+    bg: "bg-gray-100", 
+    text: "text-gray-800", 
+    border: "border-gray-200",
+    label: status 
+  };
+  
   return (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${cls}`}>
-      {status}
+    <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${config.bg} ${config.text} ${config.border}`}>
+      {config.label}
     </span>
   );
 };
 
-const Orders = ({ user, token, onLogout, product }) => {
+const Orders = ({ token }) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState({});
   const [actionLoading, setActionLoading] = useState(false);
-
+  const [filterStatus, setFilterStatus] = useState("all");
 
   useEffect(() => {
     fetchOrders();
@@ -42,7 +81,6 @@ const Orders = ({ user, token, onLogout, product }) => {
     setLoading(true);
     try {
       const res = await getAllPesanan(token);
-      // handle different response shapes
       const data = res?.data ?? res ?? [];
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -61,96 +99,132 @@ const Orders = ({ user, token, onLogout, product }) => {
     if (!confirm("Batalkan pesanan ini?")) return;
     setActionLoading(true);
     try {
-      // update status — jika backend memakai nilai berbeda sesuaikan (atau hapus status agar backend default)
       await updatePesanan(
         order.pesanan_id ?? order.id,
         { status: "Dibatalkan" },
         token
       );
-      alert("Pesanan dibatalkan");
+      toast.success("Pesanan dibatalkan");
       fetchOrders();
     } catch (err) {
       console.error(err);
-      alert("Gagal membatalkan pesanan");
+      toast.error("Gagal membatalkan pesanan");
     } finally {
       setActionLoading(false);
     }
   };
+
+  const { cart, setCart } = useCart();
 
   const handleReorder = async (order) => {
     if (!confirm("Tambahkan produk pesanan ini ke keranjang?")) return;
-    setActionLoading(true);
+
     try {
-      // jika detail pesanan tersedia di order.items atau order.detail_pesanan
       const items = order.items || order.detail_pesanan || order.details || [];
-      for (const it of items) {
-        // adapt field names
-        await addToCart(
-          {
-            produk_id: it.produk_id || it.produk?.id || it.id,
-            jumlah: it.jumlah || it.qty || 1,
-          },
-          token
+      const newItems = items.map((it) => ({
+        produk_id: it.produk_id || it.produk?.id || it.id,
+        nama: it.produk?.nama_produk || it.nama_produk || it.name || "Produk",
+        harga: it.harga_satuan || it.harga || it.price || 0,
+        jumlah: it.jumlah || it.qty || 1,
+        foto_url: it.produk?.foto_url || "/img/default.png",
+      }));
+
+      const updatedCart = [...cart];
+      newItems.forEach((newItem) => {
+        const existing = updatedCart.find(
+          (i) => i.produk_id === newItem.produk_id
         );
-      }
-      alert("Produk ditambahkan ke keranjang");
+        if (existing) {
+          existing.jumlah += newItem.jumlah;
+        } else {
+          updatedCart.push(newItem);
+        }
+      });
+
+      setCart(updatedCart);
+      toast.success("Produk berhasil ditambahkan ke keranjang");
     } catch (err) {
       console.error(err);
-      alert("Gagal menambahkan ulang ke keranjang");
-    } finally {
-      setActionLoading(false);
+      toast.error("Gagal menambahkan ke keranjang");
     }
   };
 
+  // Filter orders
+  const filteredOrders = filterStatus === "all" 
+    ? orders 
+    : orders.filter(order => (order.status || "").toLowerCase() === filterStatus);
+
+  // Statistics
+  const stats = {
+    total: orders.length,
+    menunggu: orders.filter(o => ["Menunggu Konfirmasi", "pending"].includes((o.status || "").toLowerCase())).length,
+    dikonfirmasi: orders.filter(o => (o.status || "").toLowerCase() === "dikonfirmasi").length,
+    selesai: orders.filter(o => (o.status || "").toLowerCase() === "selesai").length,
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 pt-[50px]">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-green-50 pt-[70px]">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-900">
-              Pesanan Saya
-            </h1>
-            <p className="text-sm text-gray-600 mt-1">
-              Riwayat pesanan dan detail — pantau status pesanan Anda di sini.
-            </p>
-          </div>
-          <div>
+        {/* Header Section */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
+                <Package className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-extrabold text-gray-900">
+                  Pesanan Saya
+                </h1>
+                <p className="text-sm text-gray-600 mt-1">
+                  Pantau status dan riwayat pesanan Anda
+                </p>
+              </div>
+            </div>
             <Link
               to="/catalog"
-              className="inline-block px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl hover:from-green-700 hover:to-green-800 transition-all shadow-md hover:shadow-lg font-semibold"
             >
+              <ShoppingCart className="w-4 h-4" />
               Belanja Lagi
             </Link>
           </div>
         </div>
 
+        {/* Orders List */}
         {loading ? (
           <div className="space-y-4">
-            {[...Array(4)].map((_, i) => (
+            {[...Array(3)].map((_, i) => (
               <div
                 key={i}
-                className="animate-pulse bg-white rounded-lg p-4 h-28"
+                className="animate-pulse bg-white rounded-2xl p-6 h-40 shadow-md"
               />
             ))}
           </div>
-        ) : orders.length === 0 ? (
-          <div className="bg-white rounded-lg p-8 text-center">
-            <h3 className="text-lg font-semibold">Belum ada pesanan</h3>
-            <p className="text-sm text-gray-500 mt-2">
-              Mulai belanja sekarang untuk membuat pesanan pertama Anda.
-            </p>
-            <div className="mt-4">
-              <Link
-                to="/catalog"
-                className="px-4 py-2 bg-green-600 text-white rounded"
-              >
-                Lihat Produk
-              </Link>
+        ) : filteredOrders.length === 0 ? (
+          <div className="bg-white rounded-2xl p-12 text-center shadow-lg">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Package className="w-12 h-12 text-gray-400" />
             </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">
+              {filterStatus === "all" ? "Belum ada pesanan" : `Tidak ada pesanan ${filterStatus}`}
+            </h3>
+            <p className="text-sm text-gray-500 mb-6">
+              {filterStatus === "all" 
+                ? "Mulai belanja sekarang untuk membuat pesanan pertama Anda."
+                : "Tidak ada pesanan dengan status ini."}
+            </p>
+            <Link
+              to="/catalog"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition font-semibold shadow-md"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              Mulai Belanja
+            </Link>
           </div>
         ) : (
           <div className="space-y-4">
-            {orders.map((order) => {
+            {filteredOrders.map((order) => {
               const id = order.pesanan_id ?? order.id;
               const date = new Date(
                 order.created_at ??
@@ -168,135 +242,204 @@ const Orders = ({ user, token, onLogout, product }) => {
                     s + ((it.subtotal ?? it.jumlah * (it.harga || 0)) || 0),
                   0
                 );
+              const status = (order.status || "").toLowerCase();
+              
               return (
-                <div key={id} className="bg-white rounded-lg shadow-sm p-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="text-sm text-gray-500">
-                        No. Pesanan{" "}
-                        <span className="font-medium text-gray-800">#{id}</span>
+                <div key={id} className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden border border-gray-100">
+                  {/* Order Header */}
+                  <div className="bg-gradient-to-r from-green-50 to-green-100 px-6 py-4 border-b border-green-200">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-gray-500" />
+                          <span className="text-sm text-gray-700 font-medium">
+                            {date.toLocaleDateString("id-ID", { 
+                              day: "numeric", 
+                              month: "short", 
+                              year: "numeric" 
+                            })}
+                          </span>
+                        </div>
+                        <div className="h-4 w-px bg-gray-300"></div>
+                        <span className="text-sm text-gray-500">
+                          No. <span className="font-bold text-gray-800">#{id}</span>
+                        </span>
                       </div>
-                      <div className="text-sm text-gray-500">
-                        {date.toLocaleString()}
-                      </div>
-                      <div className="mt-2">
-                        <StatusBadge
-                          status={order.status ?? order.state ?? "—"}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="text-lg font-bold text-gray-900">
-                        {formatPrice(total)}
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        Item: {items.length}
-                      </div>
+                      <StatusBadge status={order.status ?? order.state ?? "—"} />
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  {/* Order Body */}
+                  <div className="p-6">
+                    <div className="flex flex-col md:flex-row gap-6">
+                      {/* Items Preview */}
+                      <div className="flex-1">
+                        <div className="flex items-start gap-4">
+                          {items.length > 0 && (
+                            <div className="flex -space-x-2">
+                              {items.slice(0, 3).map((it, idx) => (
+                                <div 
+                                  key={idx}
+                                  className="w-16 h-16 rounded-lg border-2 border-white shadow-md overflow-hidden bg-gray-100"
+                                >
+                                  <img 
+                                    src={it.produk?.foto_url || "/img/default.png"}
+                                    alt={it.produk?.nama_produk || it.nama_produk}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              ))}
+                              {items.length > 3 && (
+                                <div className="w-16 h-16 rounded-lg border-2 border-white shadow-md bg-gray-200 flex items-center justify-center">
+                                  <span className="text-xs font-bold text-gray-600">
+                                    +{items.length - 3}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-gray-900 mb-1">
+                              {items.length} Item dalam pesanan
+                            </h3>
+                            <p className="text-sm text-gray-600 truncate">
+                              {items.slice(0, 2).map(it => 
+                                it.produk?.nama_produk || it.nama_produk || it.name
+                              ).join(", ")}
+                              {items.length > 2 && "..."}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Price & Actions */}
+                      <div className="flex flex-col items-end gap-3">
+                        <div className="text-right">
+                          <div className="text-xs text-gray-500 mb-1">Total Pembayaran</div>
+                          <div className="text-2xl font-bold text-green-600">
+                            {formatPrice(total)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap items-center gap-3 mt-6 pt-4 border-t border-gray-100">
                       <button
                         onClick={() => toggleExpand(id)}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded bg-gray-50 border text-sm"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-sm transition-colors"
                       >
                         {expanded[id] ? (
                           <>
-                            <ChevronUp size={16} /> Ringkasan
+                            <ChevronUp size={16} /> Sembunyikan Detail
                           </>
                         ) : (
                           <>
-                            <ChevronDown size={16} /> Lihat detail
+                            <ChevronDown size={16} /> Lihat Detail
                           </>
                         )}
                       </button>
+                      
                       <button
                         onClick={() => handleReorder(order)}
                         disabled={actionLoading}
-                        className="inline-flex items-center gap-2 px-3 py-2 rounded bg-white border text-sm hover:bg-gray-50"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-100 hover:bg-green-200 text-green-700 font-medium text-sm transition-colors disabled:opacity-50"
                       >
-                        Tambah ke Keranjang
+                        <Repeat size={16} />
+                        Pesan Lagi
                       </button>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      {/* Cancel allowed only for pending/menunggu states */}
-                      {["menunggu", "pending"].includes(
-                        (order.status || "").toLowerCase()
-                      ) && (
+                      {["menunggu", "pending"].includes(status) && (
                         <button
                           onClick={() => handleCancel(order)}
                           disabled={actionLoading}
-                          className="px-3 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-medium text-sm transition-colors disabled:opacity-50"
                         >
+                          <X size={16} />
                           Batalkan
                         </button>
                       )}
-                      <Link
-                        to={`/orders/${id}`}
-                        className="px-3 py-2 bg-gray-100 rounded text-sm hover:bg-gray-200"
-                      >
-                        Lihat
-                      </Link>
                     </div>
+
+                    {/* Expanded Details */}
+                    {expanded[id] && (
+                      <div className="mt-6 pt-6 border-t border-gray-200">
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                          {/* Products List */}
+                          <div className="lg:col-span-2">
+                            <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                              <Package className="w-4 h-4 text-green-600" />
+                              Detail Produk
+                            </h4>
+                            <div className="space-y-3">
+                              {items.length === 0 ? (
+                                <p className="text-sm text-gray-500">
+                                  Tidak ada detail pesanan
+                                </p>
+                              ) : (
+                                items.map((it, idx) => (
+                                  <div key={idx} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+                                    <img 
+                                      src={it.produk?.foto_url || "/img/default.png"}
+                                      alt={it.produk?.nama_produk || it.nama_produk}
+                                      className="w-14 h-14 object-cover rounded-lg border border-gray-200"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <h5 className="text-sm font-semibold text-gray-900 truncate">
+                                        {it.produk?.nama_produk ||
+                                          it.nama_produk ||
+                                          it.name}
+                                      </h5>
+                                      <p className="text-xs text-gray-500 mt-1">
+                                        Qty: {it.jumlah ?? it.qty} × {formatPrice(it.harga_satuan ?? it.harga ?? it.price ?? 0)}
+                                      </p>
+                                    </div>
+                                    <div className="text-sm font-bold text-gray-900">
+                                      {formatPrice(
+                                        it.subtotal ??
+                                          (it.jumlah ?? 1) *
+                                            (it.harga_satuan ??
+                                              it.harga ??
+                                              it.price ??
+                                              0)
+                                      )}
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Shipping Info */}
+                          <div className="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-xl border border-green-200">
+                            <h4 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                              <MapPin className="w-4 h-4 text-green-600" />
+                              Info Pengiriman
+                            </h4>
+                            <div className="space-y-3">
+                              <div>
+                                <div className="text-xs text-gray-600 mb-1">Alamat</div>
+                                <div className="text-sm text-gray-900 font-medium">
+                                  {order.alamat_pengiriman ?? order.alamat ?? "—"}
+                                </div>
+                              </div>
+                              {order.catatan && (
+                                <div>
+                                  <div className="text-xs text-gray-600 mb-1 flex items-center gap-1">
+                                    <FileText className="w-3 h-3" />
+                                    Catatan
+                                  </div>
+                                  <div className="text-sm text-gray-900 italic">
+                                    "{order.catatan}"
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-
-                  {expanded[id] && (
-                    <div className="mt-4 border-t pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="md:col-span-2">
-                        <ul className="space-y-3">
-                          {items.length === 0 ? (
-                            <li className="text-sm text-gray-500">
-                              Tidak ada detail pesanan
-                            </li>
-                          ) : (
-                            items.map((it, idx) => (
-                              <li key={idx} className="flex items-center gap-4">
-
-                                <div className="flex-1">
-                                  <div className="text-sm font-medium">
-                                    {it.produk?.nama_produk ||
-                                      it.nama_produk ||
-                                      it.name}
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    Jumlah: {it.jumlah ?? it.qty}
-                                  </div>
-                                </div>
-                                <div className="text-sm font-medium">
-                                  {formatPrice(
-                                    it.subtotal ??
-                                      (it.jumlah ?? 1) *
-                                        (it.harga_satuan ??
-                                          it.harga ??
-                                          it.price ??
-                                          0)
-                                  )}
-                                </div>
-                              </li>
-                            ))
-                          )}
-                        </ul>
-                      </div>
-
-                      <div className="bg-gray-50 p-3 rounded">
-                        <div className="text-sm text-gray-600">
-                          Alamat Pengiriman
-                        </div>
-                        <div className="text-sm text-gray-800 mt-1">
-                          {order.alamat_pengiriman ?? order.alamat ?? "—"}
-                        </div>
-                        <div className="mt-4 text-sm text-gray-600">
-                          Catatan
-                        </div>
-                        <div className="text-sm text-gray-800 mt-1">
-                          {order.catatan ?? "-"}
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </div>
               );
             })}

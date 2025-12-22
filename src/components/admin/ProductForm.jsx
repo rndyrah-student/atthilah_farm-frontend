@@ -5,6 +5,7 @@ import {
   updateProduk,
   getCategories,
 } from "../../api/apiService";
+import toast from "react-hot-toast";
 
 const ProductForm = ({ token, initial = null, onClose, onSaved }) => {
   const [form, setForm] = useState({
@@ -57,7 +58,7 @@ const ProductForm = ({ token, initial = null, onClose, onSaved }) => {
 
     // Validasi frontend ketat
     if (!form.nama_produk.trim()) {
-      alert("Nama produk wajib diisi!");
+      toast.error("Nama produk wajib diisi!");
       return;
     }
     const harga = parseFloat(form.harga);
@@ -65,11 +66,11 @@ const ProductForm = ({ token, initial = null, onClose, onSaved }) => {
     const berat = parseFloat(form.berat);
 
     if (isNaN(harga) || harga <= 0) {
-      alert("Harga harus diisi dan lebih dari 0!");
+      toast.error("Harga harus diisi dan lebih dari 0!");
       return;
     }
     if (isNaN(stok) || stok < 0) {
-      alert("Stok harus diisi dan tidak negatif!");
+      toast.error("Stok harus diisi dan tidak negatif!");
       return;
     }
 
@@ -101,7 +102,7 @@ const ProductForm = ({ token, initial = null, onClose, onSaved }) => {
       const errors = err?.response?.data?.errors;
       if (errors) {
         const messages = Object.values(errors).flat();
-        alert("Gagal menyimpan:\n" + messages.join("\n"));
+        toast.error("Gagal menyimpan:\n" + messages.join("\n"));
       }
       setLoading(false);
     }

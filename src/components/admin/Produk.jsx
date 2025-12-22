@@ -5,6 +5,7 @@ import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import ProductForm from "./ProductForm";
+import toast from "react-hot-toast";
 
 const Produk = ({ user, token, onLogout }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -35,9 +36,9 @@ const Produk = ({ user, token, onLogout }) => {
     try {
       await deleteProduk(id, token);
       fetchProducts();
-      alert("Produk berhasil dihapus");
+      toast.success("Produk berhasil dihapus");
     } catch (err) {
-      alert("Gagal menghapus produk");
+      toast.error("Gagal menghapus produk");
     }
   };
 

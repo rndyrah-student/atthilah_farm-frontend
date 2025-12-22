@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { registerAPI } from '../../api/apiService';
+import toast from 'react-hot-toast';
 
 const Register = ({ onSwitchToLogin }) => {
   const [formData, setFormData] = useState({
@@ -26,7 +27,7 @@ const Register = ({ onSwitchToLogin }) => {
 
     try {
       await registerAPI(formData);
-      alert('Registrasi berhasil! Silakan login.');
+      toast.success('Registrasi berhasil! Silakan login.');
       onSwitchToLogin();
     } catch (err) {
       setError(err.message || 'Registrasi gagal. Coba lagi.');

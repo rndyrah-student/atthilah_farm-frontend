@@ -10,6 +10,7 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { getCategories } from "../../api/apiService";
+import { useCart } from "../../context/CartContext";
 
 const NavLink = ({ to, children, onClick }) => (
   <Link
@@ -32,7 +33,7 @@ const MobileNavLink = ({ to, children, onClick }) => (
   </Link>
 );
 
-const CustomerNavbar = ({onLogout}) => {
+const CustomerNavbar = ({ onLogout }) => {
   const [categories, setCategories] = useState([]);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -42,6 +43,11 @@ const CustomerNavbar = ({onLogout}) => {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const navigate = useNavigate();
+  const { cart } = useCart();
+  const totalItems = cart.reduce(
+    (total, item) => total + (item.jumlah || 0),
+    0
+  );
 
   // Fetch kategori
   useEffect(() => {
@@ -86,12 +92,12 @@ const CustomerNavbar = ({onLogout}) => {
 
   const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
-const handleLogout = () => {
-  if (window.confirm("Apakah Anda yakin ingin keluar?")) {
-    setIsProfileOpen(false);
-    onLogout();
-  }
-};
+  const handleLogout = () => {
+    if (window.confirm("Apakah Anda yakin ingin keluar?")) {
+      setIsProfileOpen(false);
+      onLogout();
+    }
+  };
 
   // Render kategori sebagai link
   const renderCategoryNav = (isMobile = false) => {
@@ -211,14 +217,16 @@ const handleLogout = () => {
             </div>
 
             <Link
-              to=""
+              to="cart"
               className="p-2 rounded-full hover:bg-gray-100 relative transition-colors"
               aria-label="Keranjang belanja"
             >
               <FaShoppingCart className="text-gray-700 text-lg" />
-              <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                3
-              </span>
+              {totalItems > 0 && (
+                <span className="absolute -top-1 -right-1 bg-green-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  {totalItems}
+                </span>
+              )}
             </Link>
 
             <button

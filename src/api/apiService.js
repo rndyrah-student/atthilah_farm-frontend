@@ -123,12 +123,6 @@ export const logoutAPI = (token) => apiCall('/logout', 'POST', null, token);
 export const getProfileAPI = (token) => apiCall('/profile', 'GET', null, token);
 export const getUserAPI = (token) => apiCall('/user', 'GET', null, token);
 
-// --- Cart APIs ---
-export const addToCart = (cartData, token) => apiCall('/cart', 'POST', cartData, token);
-export const getCart = (token) => apiCall('/cart', 'GET', null, token);
-export const updateCart = (cartId, cartData, token) => apiCall(`/cart/${cartId}`, 'PUT', cartData, token);
-export const deleteFromCart = (cartId, token) => apiCall(`/cart/${cartId}`, 'DELETE', null, token);
-
 // --- Produk APIs ---
 export const getAllProduk = (token) => apiCall('/produk', 'GET', null, token);
 export const getProdukById = (id, token) => apiCall(`/produk/${id}`, 'GET', null, token);
@@ -162,7 +156,9 @@ export const getDetailPesananById = (id, token) => apiCall(`/detail-pesanan/${id
 export const createDetailPesanan = (pesananId, detailData, token) =>apiCall(`/pesanan/${pesananId}/detail-pesanan`, 'POST', detailData, token);
 export const updateDetailPesanan = (id, detailData, token) => apiCall(`/detail-pesanan/${id}`, 'PUT', detailData, token);
 export const deleteDetailPesanan = (id, token) => apiCall(`/detail-pesanan/${id}`, 'DELETE', null, token);
-// ...existing code...
+
+// --- Pelanggan APIs ---
+export const getAllPelanggan = (token) => {return apiCall('/pelanggan', 'GET', null, token);};
 
 // --- Faktur APIs ---
 export const getAllFaktur = (token) => apiCall('/faktur', 'GET', null, token);

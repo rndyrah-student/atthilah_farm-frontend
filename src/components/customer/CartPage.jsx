@@ -1,188 +1,235 @@
-// src/pages/CartPage.jsx
-import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import {
-  getCart,
-  updateCartItem,
-  deleteCartItem,
-} from "../api/apiService"; // sesuaikan path API Anda
+import { FiTrash2, FiMinus, FiPlus, FiShoppingBag } from "react-icons/fi";
+import { useCart } from "../../context/CartContext";
 
-const CartPage = ({ token }) => {
-  const [cartItems, setCartItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [updating, setUpdating] = useState(false);
-  const navigate = useavigate();
+const CartPage = () => {
+  const navigate = useNavigate();
+  const { cart, setCart } = useCart();
 
-  // Muat keranjang saat pertama kali
-  useEffect(() => {
-    const fetchCart = async () => {
-      try {
-        const response = await getCart(token);
-        // Sesuaikan struktur respons API Anda
-        const items = Array.isArray(response) ? response : response?.data || [];
-        setCartItems(items);
-      } catch (err) {
-        console.error("Gagal memuat keranjang:", err);
-        toast.error("Gagal memuat keranjang");
-      } finally {
-        setLoading(false);
-      }
-    };
+  console.log("Keranjang:", cart);
 
-    if (token) fetchCart();
-  }, [token]);
-
-  // Hitung total
-  const total = cartItems.reduce(
-    (sum, item) => sum + (item.harga || 0) * (item.jumlah || 1),
+  const total = cart.reduce(
+    (sum, item) => sum + (item.harga || 0) * (item.jumlah || 0),
     0
   );
 
-  // Ubah jumlah
-  const handleQuantityChange = async (itemId, newQty) => {
+  const handleQuantityChange = (produk_id, newQty) => {
     if (newQty < 1) return;
-    setUpdating(true);
-    try {
-      await updateCartItem(itemId, { jumlah: newQty }, token);
-      setCartItems((prev) =>
-        prev.map((item) =>
-          item.id === itemId || item.produk_id === itemId
-            ? { ...item, jumlah: newQty }
-            : item
-        )
-      );
-    } catch (err) {
-      console.error("Gagal update jumlah:", err);
-      toast.error("Gagal mengubah jumlah");
-    } finally {
-      setUpdating(false);
-    }
+    setCart((prev) =>
+      (prev || []).map((item) =>
+        item.produk_id === produk_id ? { ...item, jumlah: newQty } : item
+      )
+    );
   };
 
-  // Hapus item
-  const handleRemoveItem = async (itemId) => {
+  const handleRemoveItem = (produk_id) => {
     if (!window.confirm("Hapus produk ini dari keranjang?")) return;
-    try {
-      await deleteCartItem(itemId, token);
-      setCartItems((prev) =>
-        prev.filter(
-          (item) => !(item.id === itemId || item.produk_id === itemId)
-        )
-      );
-      toast.success("Produk dihapus dari keranjang");
-    } catch (err) {
-      console.error("Gagal hapus item:", err);
-      toast.error("Gagal menghapus produk");
-    }
+    setCart((prev) => (prev || []).filter((i) => i.produk_id !== produk_id));
+    toast.success("Produk dihapus dari keranjang");
   };
 
-  // Lanjut ke checkout (opsional: nanti ke halaman order)
   const handleCheckout = () => {
-    if (cartItems.length === 0) {
+    if (!cart || cart.length === 0) {
       toast.error("Keranjang masih kosong");
       return;
     }
-    navigate("/orders/new"); // atau "/checkout"
+    const token = localStorage.getItem("token");
+    if (!token) {
+      if (
+        confirm(
+          "Anda harus login untuk melanjutkan checkout. Pergi ke halaman login?"
+        )
+      ) {
+        navigate("/");
+      }
+      return;
+    }
+    navigate("/checkout");
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        Memuat keranjang...
-      </div>
-    );
-  }
+  const isEmpty = !cart || cart.length === 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-4xl mx-auto px-4">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6">Keranjang Belanja</h1>
-
-        {cartItems.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-600">Keranjang Anda masih kosong</p>
-            <button
-              onClick={() => navigate("/catalog")}
-              className="mt-4 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-            >
-              Lihat Produk
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="bg-white rounded-lg shadow overflow-hidden">
-              {cartItems.map((item) => {
-                const productId = item.id || item.produk_id;
-                const productName = item.nama || item.nama_produk;
-                const price = item.harga || 0;
-                const qty = item.jumlah || 1;
-                const image = item.gambar || "/placeholder.jpg";
-
-                return (
-                  <div
-                    key={productId}
-                    className="flex items-center p-4 border-b last:border-b-0"
-                  >
-                    <img
-                      src={image}
-                      alt={productName}
-                      className="w-16 h-16 object-cover rounded"
-                    />
-                    <div className="ml-4 flex-1">
-                      <h3 className="font-medium text-gray-800">{productName}</h3>
-                      <p className="text-green-600 font-semibold">
-                        Rp{price.toLocaleString("id-ID")}
-                      </p>
-                    </div>
-
-                    {/* Quantity */}
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => handleQuantityChange(productId, qty - 1)}
-                        className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center"
-                        disabled={updating}
-                      >
-                        -
-                      </button>
-                      <span className="w-10 text-center">{qty}</span>
-                      <button
-                        onClick={() => handleQuantityChange(productId, qty + 1)}
-                        className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center"
-                        disabled={updating}
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {/* Hapus */}
-                    <button
-                      onClick={() => handleRemoveItem(productId)}
-                      className="ml-4 text-red-500 hover:text-red-700"
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Ringkasan */}
-            <div className="mt-6 bg-white p-4 rounded-lg shadow flex justify-between items-center">
-              <div>
-                <p className="text-lg font-bold">
-                  Total: <span className="text-green-600">Rp{total.toLocaleString("id-ID")}</span>
+    <div className="min-h-screen bg-gray-50 py-8 pt-[90px]">
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Section - Cart Items */}
+          <div className="lg:col-span-2">
+            <div className="mb-6 text-left">
+              <h1 className="text-3xl font-bold text-gray-900">Keranjang Kamu</h1>
+              <p className="text-gray-600 mt-1">
+                {isEmpty
+                  ? "0 Items"
+                  : `${cart.length} Item${cart.length > 1 ? "s" : ""}`}
+              </p>
+              {!isEmpty && (
+                <p className="text-lg font-semibold text-gray-900 mt-2">
+                  Rp{total.toLocaleString("id-ID")} Subtotal
                 </p>
-              </div>
-              <button
-                onClick={handleCheckout}
-                className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              >
-                Lanjutkan ke Pemesanan
-              </button>
+              )}
             </div>
-          </>
-        )}
+
+            {isEmpty ? (
+              <div className="bg-white rounded-lg shadow-sm p-12 text-center">
+                <FiShoppingBag className="w-16 h-16 mx-auto text-gray-300 mb-4" />
+                <p className="text-gray-600 text-lg">
+                  Keranjang Anda masih kosong
+                </p>
+                <button
+                  onClick={() => navigate("/catalog")}
+                  className="mt-4 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+                >
+                  Mulai Belanja
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {cart.map((item) => (
+                  <div
+                    key={item.produk_id}
+                    className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition"
+                  >
+                    <div className="flex gap-6">
+                      {/* Product Image */}
+                      <div className="flex-shrink-0">
+                        <img
+                          src={item.foto_url || "/img/default.png"}
+                          alt={item.nama}
+                          className="w-48 h-32 object-cover rounded-lg"
+                        />
+                      </div>
+
+                      {/* Product Details */}
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="font-semibold text-gray-900 text-lg mb-1">
+                              {item.nama}
+                            </h3>
+                            <p className="text-gray-600 text-sm mb-3">
+                              Berat: {item.berat || "Default"} | Size:{" "}
+                              {item.ukuran || "Standard"}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleRemoveItem(item.produk_id)}
+                            className="text-gray-400 hover:text-red-600 transition p-2"
+                            aria-label="Remove item"
+                          >
+                            <FiTrash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between mt-4">
+                          {/* Quantity Controls */}
+                          <div className="flex items-center border border-gray-300 rounded-lg">
+                            <button
+                              disabled={item.jumlah <= 1}
+                              onClick={() =>
+                                handleQuantityChange(
+                                  item.produk_id,
+                                  item.jumlah - 1
+                                )
+                              }
+                              className={`px-4 py-2 hover:bg-gray-100 transition ${
+                                item.jumlah <= 1
+                                  ? "opacity-30 cursor-not-allowed"
+                                  : ""
+                              }`}
+                            >
+                              <FiMinus className="w-4 h-4" />
+                            </button>
+                            <span className="px-6 py-2 border-x border-gray-300 font-medium min-w-[60px] text-center">
+                              {item.jumlah}
+                            </span>
+                            <button
+                              onClick={() =>
+                                handleQuantityChange(
+                                  item.produk_id,
+                                  item.jumlah + 1
+                                )
+                              }
+                              className="px-4 py-2 hover:bg-gray-100 transition"
+                            >
+                              <FiPlus className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          {/* Price */}
+                          <div className="text-right">
+                            <p className="text-2xl font-bold text-green-600">
+                              Rp{(item.harga || 0).toLocaleString("id-ID")}
+                            </p>
+                            {item.harga_asli &&
+                              item.harga_asli > item.harga && (
+                                <p className="text-sm text-gray-500 line-through">
+                                  Rp{item.harga_asli.toLocaleString("id-ID")}
+                                </p>
+                              )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Section - Order Summary */}
+          {!isEmpty && (
+            <div className="lg:col-span-1">
+              <div className="bg-gray-100 rounded-lg p-6 sticky top-24">
+                <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                  Ringkasan Pesanan
+                </h2>
+
+                {/* Price Breakdown */}
+                <div className="space-y-3 mb-6">
+                  <div className="flex justify-between text-gray-700">
+                    <span>Subtotal</span>
+                    <span className="font-semibold">
+                      Rp{total.toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-gray-700">
+                    <span>Biaya Pengiriman</span>
+                    <span className="font-semibold">Rp0</span>
+                  </div>
+                  <div className="border-t border-gray-300 pt-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-700">Estimasi Pajak</span>
+                      <span className="text-gray-700">—</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total */}
+                <div className="border-t-2 border-gray-300 pt-4 mb-6">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xl font-bold text-gray-900">
+                      Estimasi Total
+                    </span>
+                    <span className="text-2xl font-bold text-gray-900">
+                      Rp{total.toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Checkout Buttons */}
+                <div className="space-y-3">
+                  <button
+                    onClick={handleCheckout}
+                    className="w-full py-3 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition shadow-md"
+                  >
+                    Checkout
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

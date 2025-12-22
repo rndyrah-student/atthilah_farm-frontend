@@ -4,12 +4,12 @@ import { Search, Filter, X, ChevronDown } from "lucide-react";
 import {
   getAllProduk,
   getCategories,
-  addToCart,
   createPesanan,
   createDetailPesanan,
 } from "../../api/apiService";
-import OrderModal from "./OrderModal";
 import ProductCard from "./ProductCard";
+import { useCart } from "../../context/CartContext";
+import toast from "react-hot-toast";
 
 const ProductCatalog = ({ user, token, onLogout }) => {
   const [products, setProducts] = useState([]);
@@ -18,11 +18,8 @@ const ProductCatalog = ({ user, token, onLogout }) => {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("popular");
-  const [cart, setCart] = useState([]);
+  const { cart, setCart } = useCart();
   const [loading, setLoading] = useState(true);
-  const [orderLoading, setOrderLoading] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null); // Untuk modal
-  
 
   useEffect(() => {
     fetchProducts();
@@ -105,74 +102,48 @@ const ProductCatalog = ({ user, token, onLogout }) => {
     setFilteredProducts(list);
   };
 
-  const handleAddToCart = async (product) => {
-    try {
-      await addToCart(
+  const handleAddToCart = (product) => {
+      console.log("Product yang dikirim:", product); // 🔍 Tambahkan ini
+
+    // ✅ Pastikan product memiliki id (atau produk_id)
+    const productId = product.id || product.produk_id;
+
+    if (productId == null) {
+      toast.error(
+        "Produk ini tidak memiliki ID — tidak bisa ditambahkan ke keranjang"
+      );
+      return;
+    }
+
+    setCart((prev) => {
+      const exist = prev.find((item) => item.produk_id === productId);
+      if (exist) {
+        return prev.map((item) =>
+          item.produk_id === productId
+            ? { ...item, jumlah: item.jumlah + 1 }
+            : item
+        );
+      }
+      return [
+        ...prev,
         {
-          produk_id: product.id || product.produk_id,
+          produk_id: productId, // ✅ wajib ada!
+          nama: product.nama_produk || product.nama,
+          harga: product.harga,
           jumlah: 1,
+          foto_url: product.foto_url || "/img/default.png",
         },
-        token
-      );
+      ];
+    });
 
-      setCart((c) => [...c, product]);
-      // small non-blocking toast
-      alert("Produk ditambahkan ke keranjang");
-    } catch (err) {
-      console.error("Add to cart error:", err);
-      alert("Gagal menambahkan ke keranjang");
-    }
-  };
-
-  // Handler untuk membuka modal pesanan
-  const handleOrderNow = (product) => {
-    setSelectedProduct(product);
-  };
-
-  // Handler untuk submit pesanan
-  const handleSubmitOrder = async (orderData) => {
-    setOrderLoading(true);
-    try {
-      const pesananResponse = await createPesanan(
-        {
-          nama_pelanggan: user?.nama_lengkap || "Pelanggan",
-          email_pelanggan: user?.email || "",
-          no_telepon_pelanggan: user?.no_telepon || "",
-          alamat_pengiriman: user?.alamat || "",
-          total_harga: orderData.totalPrice,
-          catatan: orderData.catatan,
-        },
-        token
-      );
-
-      const pesananId = pesananResponse?.pesanan_id || pesananResponse?.id;
-
-      await createDetailPesanan(
-        pesananId,
-        {
-          produk_id: orderData.product.id || orderData.product.produk_id,
-          jumlah: orderData.jumlah,
-          harga_satuan: orderData.product.harga || orderData.product.price,
-          subtotal: orderData.totalPrice,
-        },
-        token
-      );
-
-      alert("Pesanan berhasil dibuat! Nomor pesanan: " + pesananId);
-      setSelectedProduct(null);
-      fetchProducts(); // refresh stok
-    } catch (err) {
-      console.error("Order error:", err);
-      alert("Gagal membuat pesanan: " + (err?.message || err));
-    } finally {
-      setOrderLoading(false);
-    }
+    toast.success("Produk ditambahkan ke keranjang");
   };
 
   const categoryPills = useMemo(() => {
     return [{ id: "all", nama_kategori: "Semua" }, ...categories];
   }, [categories]);
-console.log("Parent user:", user); // ← Tambahkan ini
+
+  console.log("Parent user:", user); // ← Tambahkan ini
 
   return (
     <div className="min-h-screen bg-gray-50 pt-[70px]">
@@ -278,23 +249,12 @@ console.log("Parent user:", user); // ← Tambahkan ini
                   key={product.id || product.produk_id}
                   product={product}
                   onAddToCart={handleAddToCart}
-                  onOrderNow={handleOrderNow}
                 />
               ))}
             </div>
           )}
         </section>
       </main>
-
-      {selectedProduct && (
-        <OrderModal
-          product={selectedProduct}
-          user={user}
-          onClose={() => setSelectedProduct(null)}
-          onSubmit={handleSubmitOrder}
-          isLoading={orderLoading}
-        />
-      )}
       {/* Footer */}
       <footer className="bg-white border-t mt-12 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
